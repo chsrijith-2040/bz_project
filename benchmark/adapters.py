@@ -33,7 +33,35 @@ def load_grid_class():
     return GridIndex, "reference grid (fallback)"
 
 
-def build_methods(points, grid_cell_deg, h3_res):
+def load_team_h3(points, resolution):
+    """Wrap Person 1's h3_nearest_place_finder/ (read-only, their files are never edited).
+    Returns (knn function, build ms) or None if their folder or functions are not found."""
+    import time
+    folder = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "h3_nearest_place_finder"))
+    if not os.path.isdir(folder):
+        return None
+    if folder not in sys.path:
+        sys.path.append(folder)
+    try:
+        from build_h3_index import build_h3_index
+        from h3_search import h3_search
+    except ImportError:
+        return None
+    # Their code works on dicts with a category; we give every point the same category.
+    places = [{"id": str(p[0]), "name": "", "category": "place", "lat": p[1], "lng": p[2]}
+              for p in points]
+    by_id = {str(p[0]): p for p in points}
+    t = time.perf_counter()
+    index = build_h3_index(places, resolution)
+    build_ms = (time.perf_counter() - t) * 1000
+
+    def knn(lat, lng, k):
+        return [by_id[r["place"]["id"]] for r in h3_search(index, lat, lng, "place", k, resolution)]
+
+    return knn, build_ms
+
+
+def build_methods(points, grid_cell_deg, h3_res, with_team_h3=False):
     """Build the indexes (timing each build). Returns (methods, build_ms, grid_label)."""
     import time
     GridIndex, label = load_grid_class()
@@ -48,4 +76,9 @@ def build_methods(points, grid_cell_deg, h3_res):
         "grid": grid.knn,
         "h3": h3idx.knn,
     }
-    return methods, {"grid": grid_build, "h3": h3_build}, label
+    builds = {"grid": grid_build, "h3": h3_build}
+    if with_team_h3:
+        team = load_team_h3(points, h3_res)
+        if team:
+            methods["team_h3"], builds["team_h3"] = team
+    return methods, builds, label

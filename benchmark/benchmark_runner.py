@@ -32,29 +32,37 @@ def avg_ms(fn, queries, k):
 
 
 def verify(methods, queries, k):
-    """Correctness first: grid and H3 must return exactly the same ids as naive."""
+    """Correctness first: every index must return exactly the same ids as naive."""
     for lat, lng in queries:
         want = [p[0] for p in methods["naive"](lat, lng, k)]
-        for name in ("grid", "h3"):
-            got = [p[0] for p in methods[name](lat, lng, k)]
-            assert got == want, f"{name} disagrees with naive at {(lat, lng)}"
+        for name in ("grid", "h3", "team_h3"):
+            if name in methods:
+                got = [p[0] for p in methods[name](lat, lng, k)]
+                assert got == want, f"{name} disagrees with naive at {(lat, lng)}"
 
 
-def run_case(n, cell_deg, h3_res, clustered, m, naive_ms=None):
+TEAM_QUERIES = 20  # Person 1's search can be slow, so time it on fewer queries
+
+
+def run_case(n, cell_deg, h3_res, clustered, m, naive_ms=None, team=False):
     pts = make_points(n, clustered=clustered)
     queries = make_queries(m)
-    methods, builds, label = build_methods(pts, cell_deg, h3_res)
+    methods, builds, label = build_methods(pts, cell_deg, h3_res, with_team_h3=team)
     verify(methods, queries[:20], K)
     if naive_ms is None:
         naive_ms = avg_ms(methods["naive"], queries, K)
     grid_ms = avg_ms(methods["grid"], queries, K)
     h3_ms = avg_ms(methods["h3"], queries, K)
-    return {
+    row = {
         "n": n, "clustered": clustered, "cell_deg": cell_deg, "h3_res": h3_res,
         "naive_ms": naive_ms, "grid_ms": grid_ms, "h3_ms": h3_ms,
         "grid_speedup": naive_ms / grid_ms, "h3_speedup": naive_ms / h3_ms,
         "grid_build_ms": builds["grid"], "h3_build_ms": builds["h3"], "grid_impl": label,
     }
+    if "team_h3" in methods:  # Person 1's H3 search, timed as-is
+        row["team_h3_ms"] = avg_ms(methods["team_h3"], queries[:TEAM_QUERIES], K)
+        row["team_h3_speedup"] = naive_ms / row["team_h3_ms"]
+    return row
 
 
 def save(df, name):
@@ -73,7 +81,7 @@ def main(quick):
     resolutions = (7, 8, 9) if quick else (6, 7, 8, 9, 10)
 
     # Experiment 1: dataset size (the headline result)
-    e1 = pd.DataFrame([run_case(n, DEFAULT_CELL_DEG, DEFAULT_H3_RES, False, m) for n in sizes])
+    e1 = pd.DataFrame([run_case(n, DEFAULT_CELL_DEG, DEFAULT_H3_RES, False, m, team=True) for n in sizes])
     save(e1, "size")
 
     # Experiment 2: cell size / H3 resolution (reuse the naive time: same data, same queries)
@@ -84,11 +92,12 @@ def main(quick):
     save(e2b[["n", "h3_res", "naive_ms", "h3_ms", "h3_speedup", "h3_build_ms"]], "h3_resolution")
 
     # Experiment 3: evenly spread vs clustered points
-    e3 = pd.DataFrame([run_case(big, DEFAULT_CELL_DEG, DEFAULT_H3_RES, c, m) for c in (False, True)])
+    e3 = pd.DataFrame([run_case(big, DEFAULT_CELL_DEG, DEFAULT_H3_RES, c, m, team=True) for c in (False, True)])
     save(e3, "clustering")
 
     # Charts
-    ax = e1.plot(x="n", y=["naive_ms", "grid_ms", "h3_ms"], marker="o", logy=True,
+    lines = ["naive_ms", "grid_ms", "h3_ms"] + (["team_h3_ms"] if "team_h3_ms" in e1 else [])
+    ax = e1.plot(x="n", y=lines, marker="o", logy=True,
                  title=f"Query time vs dataset size (k={K})")
     ax.set_ylabel("ms per query (log scale)"); plt.tight_layout()
     plt.savefig(f"{OUT}/speedup.png", dpi=150); plt.close()
@@ -99,14 +108,17 @@ def main(quick):
     for a in axes: a.set_ylabel("ms per query")
     plt.tight_layout(); plt.savefig(f"{OUT}/cell_size.png", dpi=150); plt.close()
 
+    bars = ["grid_ms", "h3_ms"] + (["team_h3_ms"] if "team_h3_ms" in e3 else [])
     ax = e3.assign(data=["uniform", "clustered"]).plot.bar(
-        x="data", y=["grid_ms", "h3_ms"], rot=0, title=f"Uniform vs clustered (n={big})")
+        x="data", y=bars, rot=0, title=f"Uniform vs clustered (n={big})")
     ax.set_ylabel("ms per query"); plt.tight_layout()
     plt.savefig(f"{OUT}/clustering.png", dpi=150); plt.close()
 
     last = e1.iloc[-1]
     print(f"\nHEADLINE ({last.grid_impl}): at n={int(last.n)}, grid is {last.grid_speedup:.1f}x "
           f"and H3 is {last.h3_speedup:.1f}x faster than the naive scan.")
+    if "team_h3_speedup" in last:
+        print(f"Team H3 search (Person 1, as written): {last.team_h3_speedup:.2f}x vs naive.")
 
 
 if __name__ == "__main__":

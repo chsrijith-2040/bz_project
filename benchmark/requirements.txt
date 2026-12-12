@@ -1,0 +1,4 @@
+h3>=4.0
+pandas
+matplotlib
+pytest

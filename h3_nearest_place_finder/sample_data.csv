@@ -1,0 +1,16 @@
+id,name,category,lat,lng,address
+1,Sample City Hospital,hospital,17.3850,78.4867,Synthetic test location
+2,Sample Green Pharmacy,pharmacy,17.3860,78.4870,Synthetic test location
+3,Sample Clothing Shop,shop,17.3870,78.4880,Synthetic test location
+4,Sample Family Clinic,hospital,17.3900,78.4800,Synthetic test location
+5,Sample Food Corner,restaurant,17.3820,78.4900,Synthetic test location
+6,Sample Medical Store,pharmacy,17.3800,78.4840,Synthetic test location
+7,Sample Grocery Shop,shop,17.3920,78.4920,Synthetic test location
+8,Sample City Restaurant,restaurant,17.3780,78.4810,Synthetic test location
+9,Sample Community Hospital,hospital,17.3950,78.4750,Synthetic test location
+10,Sample Shopping Store,shop,17.3750,78.4950,Synthetic test location
+11,Sample ATM,atm,17.3880,78.4820,Synthetic test location
+12,Sample Bank,bank,17.3840,78.4780,Synthetic test location
+13,Sample Petrol Pump,petrol pump,17.3980,78.4900,Synthetic test location
+14,Sample School,school,17.3700,78.4850,Synthetic test location
+15,Sample Hotel,hotel,17.4000,78.5000,Synthetic test location

@@ -32,18 +32,20 @@ python data_gen.py              # saves sample point CSVs to results/
 | `test_knn.py` | Correctness tests |
 
 ## Results
-k = 5, 100 queries per measurement, uniform data. These come from `results/results_size.csv`, a run on a laptop. Timings vary between runs, so treat them as an order of magnitude.
+k = 5, 100 queries per measurement, uniform data. The table is the last of three full runs (`results/results_size.csv`). Timings vary between runs, so treat them as an order of magnitude.
 
 | n | naive (ms) | square grid (ms) | H3 (ms) | team H3 (ms) | grid speedup | H3 speedup | team H3 speedup |
 |---|---|---|---|---|---|---|---|
-| 1,000 | 0.692 | 0.024 | 0.036 | 0.026 | 28.7x | 19.1x | 26.4x |
-| 5,000 | 3.508 | 0.039 | 0.045 | 0.039 | 89.6x | 78.7x | 90.6x |
-| 20,000 | 45.306 | 0.047 | 0.085 | 0.112 | 972.8x | 532.4x | 405.1x |
+| 1,000 | 0.576 | 0.023 | 0.034 | 0.025 | 24.8x | 16.7x | 23.2x |
+| 5,000 | 2.891 | 0.026 | 0.030 | 0.030 | 111.5x | 95.6x | 96.1x |
+| 20,000 | 11.068 | 0.045 | 0.081 | 0.103 | 247.9x | 137.0x | 107.0x |
+
+Across the three runs at 20,000 points: team H3 107x to 116x, square grid 248x to 271x, benchmark H3 137x to 141x.
 
 Charts: `results/speedup.png`, `results/cell_size.png`, `results/clustering.png`.
 
 ## What the experiments show
 - **Dataset size:** the naive cost grows with n, while the indexes only look at nearby cells, so the speedup grows with n.
-- **Cell size and resolution:** larger cells were clearly slower, because each cell holds many points (square grid: 0.025 ms to 12 ms as the cell grew from 0.001 to 0.1 degrees; H3: 2.9 ms at resolution 6 down to 0.04 ms at resolution 10). In the range we tested, finer cells were faster. We did not reach a size where very fine cells became slower.
-- **Clustered data:** hotspot cells hold many points, so the speedup drops (team H3: about 125x on evenly spread data against about 21x on clustered data in the same run). A quadtree or k-d tree would handle this better.
-- **Run-to-run noise:** the naive timing for 20,000 points varied between about 16 ms and 45 ms across our runs, so single numbers should not be over-interpreted.
+- **Cell size and resolution:** larger cells were clearly slower, because each cell holds many points (square grid: 0.027 ms at 0.001 degrees to 7.4 ms at 0.1 degrees; H3: 2.65 ms at resolution 6 down to about 0.03 ms at resolutions 9 and 10). The gain flattens at the finest resolutions: resolution 10 (0.035 ms) was not faster than resolution 9 (0.031 ms), a difference within run-to-run noise.
+- **Clustered data:** hotspot cells hold many points, so the speedup drops (team H3: 108x on evenly spread data against 21x on clustered data; square grid 226x against 34x). A quadtree or k-d tree would handle this better.
+- **Run-to-run noise:** across our runs the naive timing for 20,000 points ranged from about 11 ms to 45 ms (the 45 ms run was made while other programs were running), so single numbers should not be over-interpreted. Repeated runs gave consistent ratios.

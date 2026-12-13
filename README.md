@@ -75,43 +75,43 @@ Setup: k = 5, 100 queries per measurement (plus one warm-up call), the same poin
 
 | Locations | Naive (ms) | Team H3 search (ms) | Team H3 speedup | Square grid speedup | H3 (benchmark implementation) speedup |
 |---|---|---|---|---|---|
-| 1,000 | 0.692 | 0.026 | 26x | 29x | 19x |
-| 5,000 | 3.508 | 0.039 | 91x | 90x | 79x |
-| 20,000 | 45.306 | 0.112 | 405x | 973x | 532x |
+| 1,000 | 0.576 | 0.025 | 23x | 25x | 17x |
+| 5,000 | 2.891 | 0.030 | 96x | 112x | 96x |
+| 20,000 | 11.068 | 0.103 | 107x | 248x | 137x |
 
 ![Query time vs dataset size](benchmark/results/speedup.png)
 
 - **The speedup grows with dataset size.** The naive cost grows with n, while the indexed searches only touch nearby cells.
-- **Timings vary between runs.** For the same 20,000 points our naive scan measured between about 16 ms and 45 ms across runs, because other programs on a laptop affect the timing. So the 20,000-point speedup ranged from roughly 125x to 405x for the team H3 search. Treat the numbers as an order of magnitude, not an exact value.
-- **Distance calculations (deployed app, one query, 20,000 locations):** H3 used 128, brute force used 20,000. H3 took 0.36 ms against 142.5 ms for brute force, with identical top-5 results.
+- **Run-to-run variation.** We ran the full benchmark three times at 20,000 points. The team H3 search was 107x to 116x faster than the naive scan (naive 11 to 23 ms per query, team H3 about 0.10 to 0.20 ms), the square grid 248x to 271x, and the benchmark's own H3 implementation 137x to 141x. An earlier run, made while other programs were running on the laptop, had a slower naive scan (45 ms) and gave larger ratios, so we report the repeated runs. The table above shows the last of the three.
+- **Distance calculations (deployed app, one query, 20,000 locations):** H3 used 128, brute force used 20,000. This is a single query on a free-tier server, so the timings are only indicative.
 
-**Effect of cell size** (20,000 points, naive about 45 ms)
+**Effect of cell size** (20,000 points, naive 11.1 ms)
 
 | Square grid cell (degrees) | 0.001 | 0.005 | 0.01 | 0.025 | 0.05 | 0.1 |
 |---|---|---|---|---|---|---|
-| Grid query time (ms) | 0.025 | 0.072 | 0.155 | 1.035 | 3.030 | 12.066 |
+| Grid query time (ms) | 0.027 | 0.047 | 0.142 | 0.757 | 2.615 | 7.430 |
 
 | H3 resolution | 6 | 7 | 8 | 9 | 10 |
 |---|---|---|---|---|---|
-| Query time (ms) | 2.945 | 0.732 | 0.183 | 0.091 | 0.043 |
+| Query time (ms) | 2.652 | 0.446 | 0.082 | 0.031 | 0.035 |
 
-Within the range we tested, **larger cells were clearly slower**, because each cell holds many points that all have to be checked. We did not test cells small enough to slow queries down; very fine cells should eventually cost more in empty-ring checks and memory. Both tables above come from the square grid and the benchmark's own H3 implementation (`benchmark/h3_index.py`).
+**Larger cells are clearly slower**, because each cell holds many points that all have to be checked: with the largest square cells the grid was only about 1.5x faster than the naive scan. Going finer helps less and less. For H3 the gain flattened between resolutions 9 and 10 (0.031 ms against 0.035 ms, a difference within run-to-run noise), which is where very fine cells start to cost more in empty-ring checks and memory. The two tables above come from the square grid and the benchmark's own H3 implementation (`benchmark/h3_index.py`).
 
 ![Cell size experiment](benchmark/results/cell_size.png)
 
 **Effect of clustered data** (20,000 points concentrated around 5 hotspots)
 
-| Data | Team H3 speedup |
-|---|---|
-| Evenly spread | about 125x |
-| Clustered | about 21x |
+| Data | Square grid | Benchmark H3 | Team H3 search |
+|---|---|---|---|
+| Evenly spread | 226x | 131x | 108x |
+| Clustered | 34x | 32x | 21x |
 
 ![Uniform vs clustered](benchmark/results/clustering.png)
 
 When points pile up in a few cells, each query has many more candidates to check, so the advantage shrinks.
 
 ## Trade-offs and limitations
-- **Resolution choice:** too coarse and each cell holds too many points; too fine and the index needs more cells and more empty-ring checks. We use H3 resolution 8 (cell edge about 0.46 km) for 20,000 points over a city-sized area.
+- **Resolution choice:** too coarse and each cell holds too many points; too fine and the index needs more cells and more empty-ring checks. We use H3 resolution 8 (cell edge about 0.46 km) for 20,000 points over a city-sized area; finer resolutions were faster in our tests (see above), at the cost of more cells in the index.
 - **Clustered data** weakens a fixed-size grid. Adaptive structures such as a quadtree or k-d tree handle dense areas better.
 - **Stopping rule:** the distance bound uses a safety factor (0.8) because hexagon sizes vary slightly across the map. It was checked against brute force in our tests, but it is not a formal proof for every location, and we do not handle H3 pentagon cells or locations near the poles.
 - **Simulated data and a free-tier server:** timings in the deployed app are indicative only.

@@ -1,7 +1,8 @@
 import { getMockNearest } from "../data/mockData.js";
 
-const API_BASE_URL = (import.meta.env.VITE_API_URL || "http://localhost:5000").replace(/\/$/, "");
-const USE_MOCK = import.meta.env.VITE_USE_MOCK !== "false";
+const API_BASE_URL = (import.meta.env.VITE_API_URL || "http://localhost:8000").replace(/\/$/, "");
+// Demo data is used only when VITE_USE_MOCK is explicitly "true".
+const USE_MOCK = import.meta.env.VITE_USE_MOCK === "true";
 
 export async function findNearestLocations(payload) {
   if (USE_MOCK) {
@@ -10,15 +11,19 @@ export async function findNearestLocations(payload) {
     return getMockNearest(payload);
   }
 
-  const response = await fetch(`${API_BASE_URL}/api/nearest`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload)
-  });
+  let response;
+  try {
+    response = await fetch(`${API_BASE_URL}/api/nearest`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+  } catch {
+    throw new Error("Cannot reach the server. Check that the backend is running and VITE_API_URL is correct.");
+  }
 
   const rawBody = await response.text();
   let data;
-
   try {
     data = rawBody ? JSON.parse(rawBody) : {};
   } catch {
@@ -28,11 +33,9 @@ export async function findNearestLocations(payload) {
   if (!response.ok) {
     throw new Error(data.message || data.error || `Request failed (${response.status}).`);
   }
-
   if (!data || !Array.isArray(data.results)) {
     throw new Error("The API response is missing the expected results array. Check the API contract.");
   }
-
   return data;
 }
 

@@ -6,12 +6,12 @@ export default function ResultCard({ item, rank }) {
       <span className="rank-badge">{String(rank).padStart(2, "0")}</span>
       <span className="result-pin"><MapPin size={17} /></span>
       <div className="result-main">
-        <strong>Location {item.id ?? item.name ?? rank}</strong>
-        <span>({item.x}, {item.y})</span>
+        <strong>{item.name ?? `Location ${item.id ?? rank}`}</strong>
+        <span>lat {Number(item.y).toFixed(5)}, lng {Number(item.x).toFixed(5)}</span>
       </div>
       <div className="distance-value">
         <strong>{Number(item.distance).toFixed(2)}</strong>
-        <span>distance</span>
+        <span>km</span>
       </div>
     </article>
   );

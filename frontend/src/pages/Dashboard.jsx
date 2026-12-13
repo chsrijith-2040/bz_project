@@ -10,7 +10,7 @@ import ErrorMessage from "../components/ErrorMessage.jsx";
 import { useNearestSearch } from "../hooks/useNearestSearch.js";
 import { isMockMode } from "../services/api.js";
 
-const initialValues = { x: "4", y: "4", k: "2", method: "grid" };
+const initialValues = { x: "78.45", y: "17.40", k: "5", method: "grid" };
 
 export default function Dashboard() {
   const [values, setValues] = useState(initialValues);

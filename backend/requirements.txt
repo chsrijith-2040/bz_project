@@ -1,0 +1,3 @@
+fastapi
+uvicorn
+h3>=4.0
